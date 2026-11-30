@@ -4,3 +4,4 @@ transitions = west:bedroom east:garden south:static_motel
 npcs = 0:npc_dealer
 trip = 0.35
 chroma = 0.15
+particles = glyphs

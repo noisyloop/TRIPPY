@@ -1,0 +1,41 @@
+# Maintainer: noisyloop
+# Build from a git checkout:   cd packaging/arch && makepkg -si
+# (builds the repo this PKGBUILD lives in, so it works before any release exists)
+pkgname=trippy-git
+pkgver=r0.0
+pkgrel=1
+pkgdesc='A psychedelic top-down room explorer with music that plays along with you'
+arch=('x86_64' 'aarch64')
+url='https://github.com/noisyloop/TRIPPY'
+license=('MIT')
+depends=('sdl2' 'sdl2_ttf' 'sdl2_image' 'sdl2_mixer' 'ttf-dejavu')
+makedepends=('cmake' 'git' 'pkgconf')
+optdepends=('pipewire-pulse: sound through PipeWire' 'alsa-lib: sound through ALSA')
+provides=('trippy')
+conflicts=('trippy')
+source=("$pkgname::git+https://github.com/noisyloop/TRIPPY.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgname"
+  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S "$pkgname" -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DTRIPPY_VERSION="$pkgver"
+  cmake --build build
+}
+
+check() {
+  # Headless smoke test: render the title screen to a PNG and make sure it exists.
+  cd "$pkgname"
+  SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy TRIPPY_ASSETS="$PWD/assets" \
+    "$srcdir/build/trippy" --shot title "$srcdir/smoke.png" --seconds 0.5
+  test -s "$srcdir/smoke.png"
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "$srcdir/$pkgname/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

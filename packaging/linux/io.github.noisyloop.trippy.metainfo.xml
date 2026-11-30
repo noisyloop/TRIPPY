@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.noisyloop.trippy</id>
+  <name>TRIPPY</name>
+  <summary>A psychedelic top-down room explorer</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>You are a small green alien. Saucers drift through meadows, hallways loop into themselves,
+    and a jeweled being in a temple folds greetings out of light. Small rooms, moody music,
+    dialogue that remembers what you said.</p>
+    <p>All music is synthesized in code and plays along with you. Flashing colors and motion can be
+    switched off at any time with calm mode (press C).</p>
+  </description>
+  <launchable type="desktop-id">trippy.desktop</launchable>
+  <categories><category>Game</category><category>AdventureGame</category></categories>
+  <content_rating type="oars-1.1"/>
+  <url type="homepage">https://github.com/noisyloop/TRIPPY</url>
+  <url type="bugtracker">https://github.com/noisyloop/TRIPPY/issues</url>
+  <releases><release version="1.0" date="2026-11-30"/></releases>
+</component>

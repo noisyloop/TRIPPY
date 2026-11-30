@@ -18,6 +18,8 @@ public:
     void setPixelPosition(double x, double y) { x_ = x; y_ = y; }
 
     void update(double dt, const Input& input, const Room& room);
+    // Carried by a current / shoved by the world: moves with the same wall collision as walking.
+    void push(double dx, double dy, const Room& room);
 
     double x() const { return x_; }
     double y() const { return y_; }

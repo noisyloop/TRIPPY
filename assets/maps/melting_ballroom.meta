@@ -7,3 +7,5 @@ wander = npc_wallpaper_dancer
 trip = 1.0
 melt = 0.75
 kaleidoscope = 0.2
+particles = bubbles
+mandala = 0.3

@@ -5,3 +5,5 @@ npcs = 0:npc_marble_self
 trip = 1.0
 kaleidoscope = 0.7
 chroma = 0.5
+mandala = 0.5
+particles = motes

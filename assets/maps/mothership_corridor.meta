@@ -6,3 +6,4 @@ trip = 0.85
 chroma = 0.35
 on_enter_flag = boarded_mothership
 wander = npc_hull_whisperer
+particles = motes

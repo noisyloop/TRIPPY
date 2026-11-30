@@ -6,6 +6,7 @@
 
 #include "Assets.h"
 #include "Dialogue.h"
+#include "DialogueData.h"
 #include "Input.h"
 #include "Renderer.h"
 #include "TripFX.h"
@@ -133,6 +134,7 @@ const std::unordered_map<std::string, DuelScript>& duelRegistry() {
             "feather_of_letting_go", "bedroom_awake",
         };
 
+        addDeepDuels(d);
         return d;
     }();
     return duels;

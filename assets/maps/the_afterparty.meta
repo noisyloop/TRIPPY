@@ -1,0 +1,14 @@
+# Everyone you met is here, a little more themselves. There is a river around the dance floor in case you
+# want to go for a ride. The host has been expecting you since the bedroom.
+music_mood = playful_major
+transitions = south:chromatic_gate west:lava_lamp_lounge
+on_enter_flag = reached_afterparty
+trip = 1.0
+kaleidoscope = 0.4
+chroma = 0.7
+melt = 0.1
+mandala = 1.0
+ripples = 0.9
+particles = motes
+wander = npc_cow_dancer npc_eye_bouncer npc_clock_guest
+npcs = 0:npc_dj_tessellator 1:npc_cow_dancer 2:npc_clock_guest 3:npc_host_mandala 4:npc_mirror_guest 5:npc_jelly_bartender 6:npc_eye_bouncer 7:npc_spiral_monk_guest

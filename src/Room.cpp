@@ -95,11 +95,22 @@ void Room::update(double dt) {
     }
 }
 
+bool Room::currentVector(Tile t, int& dx, int& dy) {
+    dx = dy = 0;
+    switch (t) {
+    case Tile::CurrentN: dy = -1; return true;
+    case Tile::CurrentS: dy = 1; return true;
+    case Tile::CurrentW: dx = -1; return true;
+    case Tile::CurrentE: dx = 1; return true;
+    default: return false;
+    }
+}
+
 void Room::defaultSpawn(int& tx, int& ty) const {
     for (int ty2 = 1; ty2 < height_ - 1; ++ty2) {
         for (int tx2 = 1; tx2 < width_ - 1; ++tx2) {
             Tile t = tileAt(tx2, ty2);
-            bool standable = t == Tile::Floor || t == Tile::Grass || t == Tile::Stairs || t == Tile::Mirror;
+            bool standable = t == Tile::Floor || t == Tile::Grass || t == Tile::Stairs || t == Tile::Mirror;  // never spawn on a current
             if (standable && !entityAt(tx2, ty2)) {
                 tx = tx2; ty = ty2;
                 return;

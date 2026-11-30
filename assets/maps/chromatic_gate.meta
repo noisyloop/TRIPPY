@@ -1,0 +1,12 @@
+# Every colour you've collected is standing here as a person. The Warden splits light for a living and
+# has opinions about yours. North is a door the colour of no colour.
+music_mood = dream_lydian
+transitions = south:lost_and_found north:the_afterparty
+locks = north:beat_boss_prism_warden
+trip = 1.0
+kaleidoscope = 0.8
+chroma = 0.9
+mandala = 0.7
+ripples = 0.6
+particles = motes
+npcs = 0:boss_prism_warden

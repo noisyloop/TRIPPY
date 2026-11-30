@@ -83,8 +83,11 @@ add_executable(trippy
   src/NPC.cpp
   src/UFO.cpp
   src/TripFX.cpp
+  src/DreamFX.cpp
   src/Duel.cpp
   src/Dialogue.cpp
+  src/DialogueDeep.cpp
+  src/DuelDeep.cpp
   src/Inventory.cpp
   src/SaveGame.cpp
   src/Audio.cpp
@@ -104,4 +107,23 @@ if(MSVC)
   set_target_properties(trippy PROPERTIES WIN32_EXECUTABLE TRUE)
 else()
   target_compile_options(trippy PRIVATE -Wall -Wextra)
+endif()
+
+# --- Install (Linux / BSD / Arch packaging): cmake --install build [--prefix /usr] ----------
+# Layout: bin/trippy, share/trippy/assets, a .desktop entry, an icon and AppStream metadata.
+# The game finds its assets via TRIPPY_DATA_DIR (baked in below), ../share/trippy/assets
+# next to the binary, $TRIPPY_ASSETS, or XDG data dirs, so a relocated prefix still works.
+if(UNIX AND NOT APPLE)
+  include(GNUInstallDirs)
+  target_compile_definitions(trippy PRIVATE
+    TRIPPY_DATA_DIR="${CMAKE_INSTALL_FULL_DATADIR}/trippy")
+  install(TARGETS trippy RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+  install(DIRECTORY assets DESTINATION ${CMAKE_INSTALL_DATADIR}/trippy
+          PATTERN "sprites/legacy" EXCLUDE PATTERN ".gitkeep" EXCLUDE)
+  install(FILES packaging/linux/trippy.desktop
+          DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+  install(FILES packaging/linux/io.github.noisyloop.trippy.metainfo.xml
+          DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+  install(FILES packaging/linux/trippy.png
+          DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps)
 endif()

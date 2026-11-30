@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <vector>
 
 #include <filesystem>
 #include <iostream>
@@ -15,17 +17,49 @@ namespace fs = std::filesystem;
 
 namespace {
 
+bool hasMaps(const fs::path& p) {
+    std::error_code ec;
+    return fs::is_directory(p / "maps", ec);
+}
+
+// Where the game data lives. A dev checkout runs from the repo root; an installed copy
+// (Linux packages, AppImage, tarball) keeps it under <prefix>/share/trippy/assets.
 std::string findAssetRoot() {
-    for (const char* candidate : {"assets", "../assets"}) {
-        if (fs::is_directory(candidate))
-            return fs::absolute(candidate).string();
-    }
-    char* base = SDL_GetBasePath();
-    if (base) {
-        fs::path p = fs::path(base) / "assets";
+    std::vector<fs::path> candidates;
+    if (const char* env = std::getenv("TRIPPY_ASSETS"))
+        if (*env) candidates.emplace_back(env);
+    candidates.emplace_back("assets");
+    candidates.emplace_back("../assets");
+    if (char* base = SDL_GetBasePath()) {
+        fs::path b(base);
         SDL_free(base);
-        if (fs::is_directory(p))
-            return p.string();
+        candidates.push_back(b / "assets");
+        candidates.push_back(b / "../assets");
+        candidates.push_back(b / "../share/trippy/assets");  // <prefix>/bin/trippy
+        candidates.push_back(b / "../Resources/assets");
+    }
+#ifdef TRIPPY_DATA_DIR
+    candidates.emplace_back(fs::path(TRIPPY_DATA_DIR) / "assets");
+#endif
+#if defined(__linux__) || defined(__unix__)
+    if (const char* home = std::getenv("XDG_DATA_HOME"); home && *home)
+        candidates.emplace_back(fs::path(home) / "trippy/assets");
+    else if (const char* h = std::getenv("HOME"))
+        candidates.emplace_back(fs::path(h) / ".local/share/trippy/assets");
+    std::string dirs = "/usr/local/share:/usr/share";
+    if (const char* xdg = std::getenv("XDG_DATA_DIRS"); xdg && *xdg) dirs = xdg;
+    size_t from = 0;
+    while (from <= dirs.size()) {
+        size_t to = dirs.find(':', from);
+        if (to == std::string::npos) to = dirs.size();
+        if (to > from) candidates.emplace_back(fs::path(dirs.substr(from, to - from)) / "trippy/assets");
+        from = to + 1;
+    }
+#endif
+    for (const auto& c : candidates) {
+        std::error_code ec;
+        if (fs::is_directory(c, ec) && hasMaps(c))
+            return fs::weakly_canonical(c, ec).string();
     }
     return "";
 }
@@ -43,20 +77,45 @@ FontPtr openAnyFont(const std::string& root, int ptSize) {
             }
         }
     }
-    // System fallbacks: macOS first (the target platform), then common Linux
-    // paths (CI containers), then Windows.
+    // System fallbacks: macOS first, then the common Linux distro layouts
+    // (Debian/Ubuntu, Arch, Fedora), then Windows.
     for (const char* path : {
              "/System/Library/Fonts/Supplemental/Andale Mono.ttf",
              "/System/Library/Fonts/Monaco.ttf",
-             "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-             "/usr/share/fonts/TTF/DejaVuSansMono.ttf",  // Arch
+             "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",   // Debian/Ubuntu
+             "/usr/share/fonts/TTF/DejaVuSansMono.ttf",               // Arch (ttf-dejavu)
+             "/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono.ttf",  // Fedora
+             "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
              "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+             "/usr/share/fonts/liberation/LiberationMono-Regular.ttf",       // Arch
+             "/usr/share/fonts/liberation-mono/LiberationMono-Regular.ttf",  // Fedora
+             "/usr/share/fonts/noto/NotoSansMono-Regular.ttf",               // Arch
+             "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf",
+             "/usr/share/fonts/TTF/Hack-Regular.ttf",
+             "/usr/share/fonts/TTF/JetBrainsMono-Regular.ttf",
              "C:/Windows/Fonts/consola.ttf",
              "C:/Windows/Fonts/lucon.ttf",
              "C:/Windows/Fonts/cour.ttf",
          }) {
         if (TTF_Font* f = TTF_OpenFont(path, ptSize))
             return FontPtr(f);
+    }
+    // Last resort on Linux/BSD: any monospace TTF the distro installed anywhere
+    // under the usual font roots (a package manager may have put it somewhere new).
+    for (const char* dir : {"/usr/share/fonts", "/usr/local/share/fonts"}) {
+        std::error_code ec;
+        if (!fs::is_directory(dir, ec)) continue;
+        for (auto it = fs::recursive_directory_iterator(dir, fs::directory_options::skip_permission_denied, ec);
+             !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            if (!it->is_regular_file(ec)) continue;
+            const std::string name = it->path().filename().string();
+            if (it->path().extension() != ".ttf" || name.find("Mono") == std::string::npos
+                || name.find("Bold") != std::string::npos || name.find("Italic") != std::string::npos
+                || name.find("Oblique") != std::string::npos)
+                continue;
+            if (TTF_Font* f = TTF_OpenFont(it->path().string().c_str(), ptSize))
+                return FontPtr(f);
+        }
     }
     return nullptr;
 }
@@ -234,6 +293,12 @@ void paintTile(SDL_Surface* surf, const std::string& name) {
                 double m = std::fabs(cx) + std::fabs(cy);
                 v = std::fmod(m, 6.0) < 2.0 ? 1.0 : 0.3;
                 if (m < 3) v = 1.0;
+            } else if (name == "tile_current") {
+                // A river of colour running east: wavy bands whose phase is tied to x and y so
+                // neighbouring tiles join up. (The game rotates it to face the flow.)
+                const double wave = std::sin((fx / 32.0) * 4 * kPi + 1.8 * std::sin((fy / 32.0) * 2 * kPi));
+                v = 0.35 + 0.4 * std::max(0.0, wave) + 0.25 * std::max(0.0, std::sin((fy / 32.0) * 6 * kPi));
+                if (y == 0 || y == 31) v *= 0.7;
             } else if (name == "tile_stairs") {
                 // Steps: a lit edge every 8px, shading toward the back of each tread.
                 int tread = y % 8;

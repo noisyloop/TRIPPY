@@ -20,6 +20,13 @@ low-severity issues with untrusted input are fixed in this change; nothing else 
 | **Room name → file path** | **Fixed: now validated** |
 | **Save coordinates → `int` cast** | **Fixed: now validated** |
 
+## Linux packaging notes
+
+`TRIPPY_ASSETS` (an environment variable) chooses the asset folder; it is read only by the local
+user's own process, and room names are still validated before they become paths under it. The
+installer scripts write only under `$PREFIX` (default `~/.local`) and never run as root unless you
+choose a system prefix.
+
 ## What's done well
 
 - **The save parser is defensive.** The hand-written JSON reader is bounded by the input length at

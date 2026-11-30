@@ -1,0 +1,9 @@
+# A hallway of lanes, each tuned to a different station. Two go east, two go west, and nobody has ever
+# been sure which is which. Pick a frequency; it picks you back.
+music_mood = static_phrygian
+transitions = west:static_motel east:test_pattern_roof
+trip = 0.9
+chroma = 0.8
+particles = glyphs
+ripples = 0.3
+npcs = 0:npc_antenna_cow 1:npc_channel_hermit 2:npc_static_surfer 3:npc_test_card_tv

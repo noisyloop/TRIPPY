@@ -5,3 +5,5 @@ npcs = 0:boss_mother_of_saucers 1:ufo_drone_a 2:ufo_drone_b
 locks = north:beat_boss_mother_of_saucers
 beam = north
 trip = 0.6
+particles = motes
+mandala = 0.3

@@ -1,0 +1,12 @@
+# A dome built to look back. The telescope points at you and the lens is made of everyone who ever looked.
+# Four warps ring the mirror; the Iris Lens waits in its middle.
+music_mood = dream_lydian
+transitions = west:blink_canal
+trip = 1.0
+kaleidoscope = 0.5
+chroma = 0.4
+particles = eyes
+mandala = 0.5
+ripples = 0.35
+npcs = 0:npc_eye_astronomer 1:npc_telescope_eye 2:npc_iris_apprentice
+items = 0:iris_lens

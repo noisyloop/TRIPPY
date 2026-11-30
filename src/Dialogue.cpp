@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "Assets.h"
+#include "DialogueData.h"
 #include "Input.h"
 #include "Renderer.h"
 #include "TripFX.h"
@@ -498,6 +499,7 @@ const std::unordered_map<std::string, DialogueTree>& dialogueRegistry() {
             0, "collected_everything", 4,
         };
 
+        addDeepDialogue(t);
         return t;
     }();
     return trees;

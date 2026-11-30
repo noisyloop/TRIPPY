@@ -114,6 +114,8 @@ private:
     static constexpr double kBeamSeconds = 2.8;
 
     double entryX_ = 0, entryY_ = 0;  // where the player entered (void fallback)
+    int visits_ = 0;                  // rooms entered this session (drives the deepening trip)
+    int viewW_ = 800, viewH_ = 560;   // visible world size this frame (after zoom)
     bool onWarp_ = false;             // standing on the warp we arrived on
 
     std::string toast_;      // short centered message (doors, rewards)
