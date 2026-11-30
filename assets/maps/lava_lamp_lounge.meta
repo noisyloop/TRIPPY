@@ -1,0 +1,12 @@
+# A room inside a lava lamp, which is inside a room inside a lava lamp. Everything rises when it's warm and
+# sinks when it's loved. The couch is shaped like a decision you'll make later.
+music_mood = melting_waltz
+transitions = east:the_afterparty
+trip = 0.95
+melt = 0.9
+chroma = 0.4
+particles = bubbles
+mandala = 0.4
+wander = npc_clock_lounge
+npcs = 0:npc_lava_sage 1:npc_clock_lounge
+items = 0:lava_seed

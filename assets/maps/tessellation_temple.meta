@@ -7,3 +7,6 @@ items = 0:third_eye_marble
 on_enter_flag = entered_temple
 trip = 0.8
 kaleidoscope = 0.6
+mandala = 0.55
+particles = motes
+ripples = 0.3

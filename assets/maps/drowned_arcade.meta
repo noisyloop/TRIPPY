@@ -1,0 +1,12 @@
+# The arcade sank with all its lights on. The cabinets glow under glass water and every machine is attract mode,
+# forever, for you. Two currents argue down the middle.
+music_mood = melting_waltz
+transitions = west:abyssal_piano east:milk_ocean
+trip = 0.9
+chroma = 0.6
+melt = 0.2
+particles = bubbles
+ripples = 0.45
+mandala = 0.3
+wander = npc_arcade_ghost
+npcs = 0:npc_arcade_ghost 1:npc_pinball_jelly 2:npc_claw_cow

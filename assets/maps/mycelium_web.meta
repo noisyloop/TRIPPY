@@ -1,0 +1,11 @@
+# Under the cathedral the pews are roots and the roots are a conversation. You are, for the moment, a word in it.
+# The warps follow the threads.
+music_mood = spore_whole_tone
+transitions = west:mushroom_cathedral east:spore_market
+trip = 0.95
+melt = 0.45
+particles = spores
+mandala = 0.4
+wander = npc_spore_whisperer
+npcs = 0:npc_mycelium_oracle 1:npc_spore_whisperer
+items = 0:mycelial_thread

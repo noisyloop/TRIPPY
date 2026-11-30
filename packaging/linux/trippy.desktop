@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=TRIPPY
+GenericName=Psychedelic room explorer
+Comment=A bizarre, colorful top-down room explorer with music that plays along with you
+Exec=trippy
+Icon=trippy
+Terminal=false
+Categories=Game;AdventureGame;
+Keywords=psychedelic;adventure;alien;exploration;chiptune;
+StartupWMClass=trippy

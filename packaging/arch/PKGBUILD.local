@@ -1,0 +1,24 @@
+# Build the CURRENT working tree (no network, no git clone):
+#   cd packaging/arch && cp PKGBUILD.local PKGBUILD-local && makepkg -p PKGBUILD-local -si
+pkgname=trippy-local
+pkgver=dev
+pkgrel=1
+pkgdesc='TRIPPY, built from the local checkout'
+arch=('x86_64' 'aarch64')
+url='https://github.com/noisyloop/TRIPPY'
+license=('MIT')
+depends=('sdl2' 'sdl2_ttf' 'sdl2_image' 'sdl2_mixer' 'ttf-dejavu')
+makedepends=('cmake' 'pkgconf')
+provides=('trippy')
+conflicts=('trippy' 'trippy-git')
+
+build() {
+  cmake -S "$startdir/../.." -B "$srcdir/build" -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr -DTRIPPY_VERSION="$pkgver"
+  cmake --build "$srcdir/build"
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+  install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,12 @@
+# The attic of the engine: every trunk contains a smaller attic. The Dust God keeps the inventory, and the
+# inventory is also an attic.
+music_mood = playful_major
+transitions = south:kaleido_core
+trip = 0.95
+kaleidoscope = 0.7
+chroma = 0.5
+particles = motes
+mandala = 0.55
+wander = npc_cow_attic
+npcs = 0:npc_attic_book 1:npc_dust_god 2:npc_cow_attic
+items = 0:glow_worm_jar

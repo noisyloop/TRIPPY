@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <iterator>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -114,6 +115,10 @@ std::unique_ptr<Room> RoomLoader::load(const std::string& name) const {
             case 'M': t = Tile::Mirror; break;
             case '^': t = Tile::Warp; break;
             case '=': t = Tile::Stairs; break;
+            case 'u': t = Tile::CurrentN; break;
+            case 'd': t = Tile::CurrentS; break;
+            case 'l': t = Tile::CurrentW; break;
+            case 'r': t = Tile::CurrentE; break;
             case 'N': npcSlots.push_back({tx, ty}); break;
             case 'I': itemSlots.push_back({tx, ty}); break;
             case ' ': t = Tile::Wall; break;  // padding outside the room
@@ -149,7 +154,8 @@ std::unique_ptr<Room> RoomLoader::load(const std::string& name) const {
             room->setMood(value);
         } else if (key == "on_enter_flag") {
             room->setOnEnterFlag(value);
-        } else if (key == "trip" || key == "kaleidoscope" || key == "melt" || key == "chroma") {
+        } else if (key == "trip" || key == "kaleidoscope" || key == "melt" || key == "chroma"
+                   || key == "mandala" || key == "ripples") {
             double v = 0;
             try { v = std::clamp(std::stod(value), 0.0, 1.0); }
             catch (const std::exception&) {
@@ -158,6 +164,8 @@ std::unique_ptr<Room> RoomLoader::load(const std::string& name) const {
             if (key == "trip") room->setTrip(v);
             else if (key == "melt") room->setMelt(v);
             else if (key == "chroma") room->setChroma(v);
+            else if (key == "mandala") room->setMandala(v);
+            else if (key == "ripples") room->setRipples(v);
             else room->setKaleidoscope(v);
         } else if (key == "locks" || key == "beam") {
             // locks = north:flag_name    beam = north south
@@ -174,6 +182,13 @@ std::unique_ptr<Room> RoomLoader::load(const std::string& name) const {
                 else
                     std::cerr << "[rooms] " << name << ": bad " << key << " '" << tok << "'\n";
             }
+        } else if (key == "particles") {
+            static const char* kinds[] = {"motes", "rain", "spores", "bubbles", "embers", "snow", "eyes", "glyphs"};
+            if (std::find_if(std::begin(kinds), std::end(kinds), [&](const char* k) { return value == k; })
+                != std::end(kinds))
+                room->setParticles(value);
+            else
+                std::cerr << "[rooms] " << name << ": unknown particles '" << value << "'\n";
         } else if (key == "wander") {
             wanderers = " " + value + " ";
         } else if (key == "void_to") {

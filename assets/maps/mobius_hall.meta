@@ -5,3 +5,5 @@ npcs = 0:npc_hallkeeper 1:ufo_pilgrim
 on_enter_flag = entered_mobius
 trip = 0.8
 melt = 0.25
+particles = snow
+ripples = 0.3

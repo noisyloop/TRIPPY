@@ -1,0 +1,11 @@
+# A river of colour that runs in a ring. Step in and it carries you, step out and you were already
+# somewhere else. The eyes along the bank are for rowing.
+music_mood = melting_waltz
+transitions = west:eyeball_orchard east:iris_observatory
+wander = npc_canal_blinker
+trip = 0.95
+chroma = 0.5
+particles = bubbles
+ripples = 0.5
+mandala = 0.25
+npcs = 0:npc_cow_canal 1:npc_canal_blinker 2:npc_ferry_eye

@@ -29,6 +29,14 @@ std::string Inventory::displayName(const std::string& itemId) {
         {"forgotten_word", "A Forgotten Word"},
         {"tiny_you", "Tiny You"},
         {"lost_umbrella", "Lost Umbrella"},
+        {"iris_lens", "Iris Lens"},
+        {"mycelial_thread", "Mycelial Thread"},
+        {"static_halo", "Static Halo"},
+        {"golden_token", "Golden Token"},
+        {"glow_worm_jar", "Glow Worm Jar"},
+        {"bottled_aurora", "Bottled Aurora"},
+        {"lava_seed", "Lava Seed"},
+        {"color_ten", "The Color Ten"},
     };
     auto it = names.find(itemId);
     if (it != names.end()) return it->second;

@@ -77,6 +77,11 @@ void Player::update(double dt, const Input& input, const Room& room) {
     }
 }
 
+void Player::push(double dx, double dy, const Room& room) {
+    if (!collides(x_ + dx, y_, room)) x_ += dx;
+    if (!collides(x_, y_ + dy, room)) y_ += dy;
+}
+
 std::string Player::spriteName() const {
     const char* dir = "down";
     switch (facing_) {

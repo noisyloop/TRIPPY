@@ -5,3 +5,6 @@ npcs = 0:npc_gardener 1:npc_seedling
 items = 0:color_nine_seed
 trip = 0.75
 wander = npc_seedling
+particles = motes
+mandala = 0.5
+ripples = 0.3

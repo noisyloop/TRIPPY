@@ -1,0 +1,12 @@
+# Below the arcade, a piano the size of a trench. White keys are floor, black keys are weather.
+# The whale plays only the notes you were about to hum.
+music_mood = dread_diminished
+transitions = east:drowned_arcade
+void_to = drowned_arcade
+trip = 0.85
+melt = 0.5
+particles = motes
+mandala = 0.35
+ripples = 0.3
+npcs = 0:npc_whale_pianist 1:npc_piano_clock
+items = 0:golden_token

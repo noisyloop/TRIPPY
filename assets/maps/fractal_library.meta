@@ -7,3 +7,5 @@ void_to = color_nine_garden
 trip = 0.75
 chroma = 0.3
 on_enter_flag = reached_elf_realm
+particles = glyphs
+mandala = 0.3

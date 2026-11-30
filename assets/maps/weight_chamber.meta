@@ -5,3 +5,4 @@ npcs = 0:boss_weight
 trip = 0.95
 melt = 0.45
 kaleidoscope = 0.3
+particles = snow

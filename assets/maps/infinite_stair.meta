@@ -4,3 +4,5 @@ transitions = north:infinite_stair south:tessellation_temple west:fractal_librar
 npcs = 0:npc_stair_counter 1:npc_descending_monk
 trip = 0.8
 melt = 0.3
+particles = snow
+mandala = 0.2

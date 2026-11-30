@@ -2,6 +2,8 @@
 
 #include <SDL_image.h>
 
+#include "DreamFX.h"
+
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -36,6 +38,7 @@ MoodPalette paletteFor(const std::string& mood) {
 }
 
 constexpr int kTile = Room::kTile;
+constexpr double kCurrentSpeed = 70.0;  // px/sec a river of colour carries you
 
 // Saturated, hue-cycled version of a palette color. The hue drifts with time
 // and ripples across the grid; `trip` scales how far it wanders.
@@ -163,7 +166,16 @@ void Game::enterRoom(const std::string& name, const Direction* fromDir, bool aut
     bool all = true;
     for (const char* id : kCollectibles) all = all && inventory_.has(id);
     if (all) setFlag("collected_everything");
+    // The four lights of the Deep (Iris Lens, Mycelial Thread, Static Halo, Golden Token) open the gate.
+    static const char* kDeepKeys[] = {"iris_lens", "mycelial_thread", "static_halo", "golden_token"};
+    bool deep = true;
+    for (const char* id : kDeepKeys) deep = deep && inventory_.has(id);
+    if (deep && !hasFlag("deep_unlocked")) {
+        setFlag("deep_unlocked");
+        toast("four lights hum together. a door somewhere agrees.", 4.0);
+    }
 
+    ++visits_;
     audio_.playMood(room_->mood());
     if (!room_->onEnterFlag().empty())
         setFlag(room_->onEnterFlag());
@@ -251,16 +263,21 @@ void Game::update(double dt) {
 
     // Items that change things: the marble opens the third eye a little
     // wider everywhere; the pebble hums along with the melody.
-    const double tripTarget = std::min(1.0, room_->trip() + (inventory_.has("third_eye_marble") ? 0.2 : 0.0));
+    // The longer you wander, the deeper it gets: +1.5% per room visited this session, up to +18%.
+    const double depthBoost = 0.015 * std::min(visits_, 12);
+    const double tripTarget = std::min(1.0, room_->trip() + depthBoost + (inventory_.has("third_eye_marble") ? 0.2 : 0.0));
     // Kaleidoscope Lens: every room mirrors a little. Prism Shard: RGB split.
-    const double kaleidoTarget = std::min(1.0, room_->kaleidoscope() + (inventory_.has("kaleidoscope_lens") ? 0.25 : 0.0));
-    const double chromaTarget = std::min(1.0, room_->chroma() + 0.25 * trip_ + (inventory_.has("prism_shard") ? 0.35 : 0.0));
+    const double kaleidoTarget = std::min(1.0, room_->kaleidoscope() + (inventory_.has("kaleidoscope_lens") ? 0.25 : 0.0)
+                                          + (inventory_.has("iris_lens") ? 0.15 : 0.0));
+    const double chromaTarget = std::min(1.0, room_->chroma() + 0.25 * trip_ + (inventory_.has("prism_shard") ? 0.35 : 0.0)
+                                       + (inventory_.has("static_halo") ? 0.2 : 0.0));
     audio_.setHarmony(inventory_.has("humming_pebble"));
     const double ease = std::min(1.0, dt * 1.5);
     trip_ += (tripTarget - trip_) * ease;
     room_->setPlayer(player_.x(), player_.y(), state_ == State::Exploring);
     kaleido_ += (kaleidoTarget - kaleido_) * ease;
-    melt_ += (room_->melt() - melt_) * ease;
+    melt_ += (std::min(1.0, room_->melt() + (inventory_.has("mycelial_thread") ? 0.15 : 0.0)
+                                          + (inventory_.has("lava_seed") ? 0.2 : 0.0)) - melt_) * ease;
     chroma_ += (chromaTarget - chroma_) * ease;
 
     // Afterimages: sample the player every 40ms while moving, decay when still.
@@ -365,6 +382,11 @@ void Game::updateExploring(double dt) {
             enterRoom(target, &travel, /*autosave=*/true);
             return;
         }
+    }
+    {
+        int cdx, cdy;
+        if (Room::currentVector(room_->tileAt(player_.tileX(), player_.tileY()), cdx, cdy))
+            player_.push(cdx * kCurrentSpeed * dt, cdy * kCurrentSpeed * dt, *room_);
     }
     updateSpecialTiles();
 
@@ -515,6 +537,8 @@ void Game::render() {
         zoom = static_cast<float>(std::clamp(std::ceil(cover * 2.0) / 2.0, 1.5, 4.0));
     }
     const int visW = static_cast<int>(viewW / zoom), visH = static_cast<int>(viewH / zoom);
+    viewW_ = visW;
+    viewH_ = visH;
 
     // Camera centered on the player, clamped to the room.
     int camX = static_cast<int>(player_.x()) + kTile / 2 - visW / 2;
@@ -550,6 +574,11 @@ void Game::render() {
     tripFx_.end(worldTime_, fx,
                 static_cast<int>((player_.x() + kTile / 2 - camX) * zoom),
                 static_cast<int>((player_.y() + kTile / 2 - camY) * zoom), bg);
+
+    if (!calm() && (room_->ripples() > 0 || inventory_.has("bottled_aurora")) && state_ != State::Cutscene)
+        drawBeatRipples(renderer_.sdl(), (player_.x() + kTile / 2 - camX) * zoom,
+                        (player_.y() + kTile / 2 - camY) * zoom, 260.0f * zoom, worldTime_, pulse,
+                        std::max(room_->ripples(), inventory_.has("bottled_aurora") ? 0.6 : 0.0));
 
     if (state_ == State::Cutscene)
         renderCutscene(camX, camY, zoom);
@@ -649,6 +678,8 @@ void Game::renderWorld(double fxTrip, double pulse) {
             case Tile::Mirror: spriteName = "tile_mirror"; base = pal.floor; val = 1.0; break;
             case Tile::Warp:   spriteName = "tile_warp";   base = pal.door;  val = 1.0; break;
             case Tile::Stairs: spriteName = "tile_stairs"; base = pal.floor; val = 0.9; break;
+            case Tile::CurrentN: case Tile::CurrentS: case Tile::CurrentW: case Tile::CurrentE:
+                spriteName = "tile_current"; base = pal.door; val = 0.95; break;
             }
             // Tiles flash brighter on the beat.
             val *= 1.0 - 0.3 * fxTrip * (1.0 - pulse);
@@ -662,7 +693,26 @@ void Game::renderWorld(double fxTrip, double pulse) {
                 tint = hueRotate(tint, worldTime_ * 180.0);
             SDL_Texture* tex = assets_.sprite(spriteName);
             SDL_SetTextureColorMod(tex, tint.r, tint.g, tint.b);
-            renderer_.drawSprite(tex, tx * kTile, ty * kTile, kTile, kTile);
+            int cdx = 0, cdy = 0;
+            if (Room::currentVector(t, cdx, cdy)) {
+                // The river texture flows east; turn it to face the current.
+                const double angle = cdx > 0 ? 0 : cdy > 0 ? 90 : cdx < 0 ? 180 : 270;
+                SDL_Rect dst{tx * kTile - renderer_.cameraX(), ty * kTile - renderer_.cameraY(), kTile, kTile};
+                SDL_RenderCopyEx(renderer_.sdl(), tex, nullptr, &dst, angle, nullptr, SDL_FLIP_NONE);
+                // Chevrons of light slide along it, fast, so the direction is obvious.
+                SDL_Color chev = hueRotate(tint, 150);
+                chev.a = 200;
+                for (int k2 = 0; k2 < 2; ++k2) {
+                    const double f = std::fmod(worldTime_ * (calm() ? 0.5 : 1.4) + k2 * 0.5 + (tx * 0.13 + ty * 0.07), 1.0);
+                    const int along = static_cast<int>(f * (kTile + 8)) - 4;
+                    const int ax = cdx != 0 ? (cdx > 0 ? along : kTile - along) : kTile / 2;
+                    const int ay = cdy != 0 ? (cdy > 0 ? along : kTile - along) : kTile / 2;
+                    renderer_.fillRectWorld(tx * kTile + std::clamp(ax - 3, 0, kTile - 6),
+                                            ty * kTile + std::clamp(ay - 3, 0, kTile - 6), 6, 6, chev);
+                }
+            } else {
+                renderer_.drawSprite(tex, tx * kTile, ty * kTile, kTile, kTile);
+            }
 
             if (!real && t == Tile::Grass) {
                 // Swaying blades in the complementary hue.
@@ -682,8 +732,18 @@ void Game::renderWorld(double fxTrip, double pulse) {
         }
     }
     for (const char* n : {"tile_floor", "tile_wall", "tile_grass", "tile_door", "tile_void",
-                          "tile_mirror", "tile_warp", "tile_stairs"})
+                          "tile_mirror", "tile_warp", "tile_stairs", "tile_current"})
         SDL_SetTextureColorMod(assets_.sprite(n), 255, 255, 255);
+
+    // Dream layer 1: a huge mandala glowing through the room, turning with the music.
+    {
+        const bool gift = inventory_.has("bottled_aurora");
+        const double md = std::max(room_->mandala(), gift ? 0.45 : 0.0);
+        if (md > 0 && !calm())
+            drawMandala(renderer_.sdl(), viewW_ / 2.0f, viewH_ / 2.0f,
+                        std::max(viewW_, viewH_) / 11.0f, 8, worldTime_, 0.6 + fxTrip,
+                        md * (0.75 + 0.5 * pulse), /*additive=*/true);
+    }
 
     // Entities.
     for (const auto& e : room_->entities()) {
@@ -709,6 +769,15 @@ void Game::renderWorld(double fxTrip, double pulse) {
             renderer_.drawSprite(assets_.sprite(e->sprite()), px + 4,
                                  py + 4 + static_cast<int>(hover), kTile - 8, kTile - 8);
         }
+    }
+
+    // Dream layer 2: things drifting through the air (the room's own, plus the Glow Worm Jar's).
+    {
+        std::string kind = room_->particles();
+        if (kind.empty() && inventory_.has("glow_worm_jar")) kind = "motes";
+        const double k = calm() ? 0.5 : std::clamp(0.45 + 0.7 * fxTrip, 0.0, 1.0);
+        drawParticles(renderer_.sdl(), kind, viewW_, viewH_, renderer_.cameraX(), renderer_.cameraY(),
+                      worldTime_, k, pulse, calm());
     }
 
     // Afterimages: older ghosts fade out and slide around the color wheel.

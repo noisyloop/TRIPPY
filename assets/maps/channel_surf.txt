@@ -1,0 +1,11 @@
+##################################
+#...............N................#
+#.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.#
+#................................#
+#.llllllllllllllllllllllllllllll.#
+>.......N...............N........>
+#.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.#
+#................................#
+#.llllllllllllllllllllllllllllll.#
+#...............N................#
+##################################

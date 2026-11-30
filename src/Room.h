@@ -17,6 +17,11 @@ enum class Tile : char {
     Mirror = 'M',  // shiny floor; your reflection walks the other way on it
     Warp = '^',    // teleports to the next ^ in reading order
     Stairs = '=',  // floor, but steps
+    // Colour rivers: stand on one and it carries you along (u/d/l/r = north/south/west/east).
+    CurrentN = 'u',
+    CurrentS = 'd',
+    CurrentW = 'l',
+    CurrentE = 'r',
 };
 
 enum class Direction { North, South, East, West };
@@ -63,6 +68,15 @@ public:
     void setChroma(double c) { chroma_ = c; }
     double chroma() const { return chroma_; }
 
+    // Ambient dream layer (from .meta): particles = motes|rain|spores|bubbles|embers|snow|eyes,
+    // mandala = a huge turning mandala behind the room, ripples = rings on every beat.
+    void setParticles(std::string p) { particles_ = std::move(p); }
+    const std::string& particles() const { return particles_; }
+    void setMandala(double m) { mandala_ = m; }
+    double mandala() const { return mandala_; }
+    void setRipples(double r) { ripples_ = r; }
+    double ripples() const { return ripples_; }
+
     // A locked transition only opens once the story flag is set.
     void setLock(Direction d, std::string flag) { locks_[d] = std::move(flag); }
     std::string lockFor(Direction d) const;
@@ -85,6 +99,9 @@ public:
     // Wandering NPCs avoid the player and only move while exploring.
     void setPlayer(double x, double y, bool wanderAllowed) { playerX_ = x; playerY_ = y; wanderAllowed_ = wanderAllowed; }
 
+    // Current direction of a tile as a unit step, or false when it isn't a current.
+    static bool currentVector(Tile t, int& dx, int& dy);
+
     // First walkable tile, used as a spawn fallback.
     void defaultSpawn(int& tx, int& ty) const;
 
@@ -100,6 +117,9 @@ private:
     double kaleido_ = 0.0;
     double melt_ = 0.0;
     double chroma_ = 0.0;
+    std::string particles_;
+    double mandala_ = 0.0;
+    double ripples_ = 0.0;
     std::unordered_map<Direction, std::string> transitions_;
     std::unordered_map<Direction, std::string> locks_;
     std::set<Direction> beams_;

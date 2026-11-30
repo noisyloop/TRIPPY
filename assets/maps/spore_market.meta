@@ -1,0 +1,9 @@
+# A market where nothing is sold and everything changes hands. Prices are paid in remembered afternoons.
+# The grass in the aisle is the one thing here that is free.
+music_mood = playful_major
+transitions = west:mycelium_web
+trip = 0.7
+melt = 0.2
+particles = motes
+wander = npc_clock_vendor npc_eye_vendor
+npcs = 0:npc_spore_vendor 1:npc_book_vendor 2:npc_jelly_vendor 3:npc_clock_vendor 4:npc_myco_elder 5:npc_eye_vendor
