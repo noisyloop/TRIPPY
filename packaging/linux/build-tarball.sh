@@ -25,7 +25,7 @@ RUN
 chmod +x "$D/trippy"
 cat > "$D/install.sh" <<'INST'
 #!/bin/sh
-# Per-user install (no root):  ./install.sh   -> ~/.local   |   PREFIX=/usr/local sudo ./install.sh
+# Per-user install (no root):  ./install.sh   -> ~/.local   |   sudo PREFIX=/usr/local ./install.sh
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 P="${PREFIX:-$HOME/.local}"

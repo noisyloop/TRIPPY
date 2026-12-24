@@ -1,4 +1,5 @@
 #include "Assets.h"
+#include "SafeName.h"
 #include "TripFX.h"
 
 #include <SDL_image.h>
@@ -281,7 +282,7 @@ void paintTile(SDL_Surface* surf, const std::string& name) {
             } else if (name == "tile_void") {
                 // Deep space: faint rings falling inward plus a few fixed stars.
                 v = 0.04 + 0.2 * std::max(0.0, std::sin(r * 1.1)) * std::max(0.0, 1 - r / 18);
-                uint32_t hsh = static_cast<uint32_t>(x * 73856093 ^ y * 19349663);
+                uint32_t hsh = static_cast<uint32_t>(x) * 73856093u ^ static_cast<uint32_t>(y) * 19349663u;
                 if (hsh % 61 == 0) v = 1.0;
             } else if (name == "tile_mirror") {
                 // Polished glass: bright with diagonal shine streaks.
@@ -654,15 +655,35 @@ Assets::Assets(Renderer& renderer) : renderer_(renderer), root_(findAssetRoot())
             "(fallback /System/Library/Fonts/Supplemental/Andale Mono.ttf was also unavailable).");
 }
 
+namespace {
+
+// PNG only, whatever the installed SDL_image supports: it otherwise picks a decoder from the
+// file's contents, so a ".png" could reach the rarely used XCF/PCX/LBM/... parsers.
+SDL_Texture* loadPng(SDL_Renderer* r, const std::string& path) {
+    SDL_RWops* rw = SDL_RWFromFile(path.c_str(), "rb");
+    if (!rw) return nullptr;
+    SDL_Texture* tex = nullptr;
+    if (IMG_isPNG(rw)) {
+        if (SurfacePtr surf{IMG_LoadPNG_RW(rw)})
+            tex = SDL_CreateTextureFromSurface(r, surf.get());
+    } else {
+        IMG_SetError("not a PNG file");
+    }
+    SDL_RWclose(rw);
+    return tex;
+}
+
+}  // namespace
+
 SDL_Texture* Assets::sprite(const std::string& name) {
     if (auto it = sprites_.find(name); it != sprites_.end())
         return it->second.get();
 
     SDL_Texture* tex = nullptr;
-    if (!root_.empty()) {
+    if (!root_.empty() && safeAssetName(name)) {
         fs::path png = fs::path(root_) / "sprites" / (name + ".png");
         if (fs::exists(png)) {
-            tex = IMG_LoadTexture(renderer_.sdl(), png.string().c_str());
+            tex = loadPng(renderer_.sdl(), png.string());
             if (!tex)
                 std::cerr << "[assets] failed to load " << png << ": " << IMG_GetError() << "\n";
         }
@@ -732,7 +753,7 @@ Mix_Chunk* Assets::sfx(const std::string& name) {
     if (auto it = sfx_.find(name); it != sfx_.end())
         return it->second.get();
     Mix_Chunk* chunk = nullptr;
-    if (!root_.empty()) {
+    if (!root_.empty() && safeAssetName(name)) {
         fs::path wav = fs::path(root_) / "sfx" / (name + ".wav");
         if (fs::exists(wav))
             chunk = Mix_LoadWAV(wav.string().c_str());

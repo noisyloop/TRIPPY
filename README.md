@@ -61,7 +61,7 @@ screen and zooms each room to cover the whole window.
 - **Linux**: `TRIPPY-linux-<arch>.tar.gz` → `tar xzf` and run `./TRIPPY/trippy`
   (SDL2 is linked statically; X11, Wayland, PulseAudio/PipeWire and ALSA are picked up
   at runtime). `./TRIPPY/install.sh` adds a menu entry and icon under `~/.local`
-  (`PREFIX=/usr/local sudo ./install.sh` for everyone); `uninstall.sh` removes it.
+  (`sudo PREFIX=/usr/local ./install.sh` for everyone); `uninstall.sh` removes it.
 - **Arch**: `sudo pacman -U trippy-*.pkg.tar.zst` from the release page.
 
 Builds from other branches and PRs are attached to their Actions run as

@@ -26,11 +26,14 @@ if(TRIPPY_VENDOR_SDL)
   set(SDL_SHARED OFF CACHE BOOL "" FORCE)
   set(SDL_STATIC ON CACHE BOOL "" FORCE)
   set(SDL_TEST OFF CACHE BOOL "" FORCE)
-  # Satellites: only built-in decoders (stb PNG, stb_vorbis, minimp3, WAV),
+  # Satellites: only the decoders the game uses (stb PNG, stb_vorbis, minimp3, WAV),
   # freetype from the SDL2_ttf release tarball.
   foreach(opt SDL2TTF_SAMPLES SDL2TTF_INSTALL SDL2TTF_HARFBUZZ
               SDL2IMAGE_SAMPLES SDL2IMAGE_INSTALL SDL2IMAGE_VENDORED SDL2IMAGE_AVIF
-              SDL2IMAGE_JXL SDL2IMAGE_TIF SDL2IMAGE_WEBP SDL2IMAGE_BACKEND_IMAGEIO
+              SDL2IMAGE_JXL SDL2IMAGE_TIF SDL2IMAGE_WEBP SDL2IMAGE_BMP SDL2IMAGE_GIF
+              SDL2IMAGE_JPG SDL2IMAGE_LBM SDL2IMAGE_PCX SDL2IMAGE_PNM SDL2IMAGE_QOI
+              SDL2IMAGE_SVG SDL2IMAGE_TGA SDL2IMAGE_XCF SDL2IMAGE_XPM SDL2IMAGE_XV
+              SDL2IMAGE_BACKEND_IMAGEIO
               SDL2IMAGE_BACKEND_WIC SDL2IMAGE_DEPS_SHARED
               SDL2MIXER_SAMPLES SDL2MIXER_INSTALL SDL2MIXER_VENDORED SDL2MIXER_OPUS
               SDL2MIXER_FLAC SDL2MIXER_MOD SDL2MIXER_MIDI SDL2MIXER_WAVPACK
@@ -41,13 +44,17 @@ if(TRIPPY_VENDOR_SDL)
   set(SDL2IMAGE_BACKEND_STB ON CACHE BOOL "" FORCE)
 
   FetchContent_Declare(SDL2
-    URL https://github.com/libsdl-org/SDL/releases/download/release-2.30.9/SDL2-2.30.9.tar.gz)
+    URL https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz
+    URL_HASH SHA256=5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165)
   FetchContent_Declare(SDL2_ttf
-    URL https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.22.0/SDL2_ttf-2.22.0.tar.gz)
+    URL https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-2.24.0.tar.gz
+    URL_HASH SHA256=0b2bf1e7b6568adbdbc9bb924643f79d9dedafe061fa1ed687d1d9ac4e453bfd)
   FetchContent_Declare(SDL2_image
-    URL https://github.com/libsdl-org/SDL_image/releases/download/release-2.8.2/SDL2_image-2.8.2.tar.gz)
+    URL https://github.com/libsdl-org/SDL_image/releases/download/release-2.8.12/SDL2_image-2.8.12.tar.gz
+    URL_HASH SHA256=393f5efb50536ec13ca4f4affb69cc9966d3c3f969e6c5e701faddf9f9785381)
   FetchContent_Declare(SDL2_mixer
-    URL https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.0/SDL2_mixer-2.8.0.tar.gz)
+    URL https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.2/SDL2_mixer-2.8.2.tar.gz
+    URL_HASH SHA256=938dff531d00ace2296557a6599abe6f34599e2f34f0a4a08a397e2ccac8b8f7)
   FetchContent_MakeAvailable(SDL2)
   FetchContent_MakeAvailable(SDL2_ttf SDL2_image SDL2_mixer)
 
