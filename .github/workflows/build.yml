@@ -10,19 +10,32 @@ on:
     paths-ignore: ["**.md", "docs/**"]
   workflow_dispatch:
 
+# Only the release job may write; the others compile downloaded code.
 permissions:
-  contents: write
+  contents: read
 
 env:
   # Every push to main is a new version: v0.<run number>. A pushed tag uses its own name.
   VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('0.{0}', github.run_number) }}
 
 jobs:
+  version:
+    name: Check the version string
+    runs-on: ubuntu-latest
+    steps:
+      # Tag names may contain shell syntax, and the version ends up in sed scripts, a sourced
+      # PKGBUILD and Info.plist, so nothing else runs unless it is plain.
+      - run: |
+          [[ "$VERSION" =~ ^v?[0-9][0-9A-Za-z._-]*$ ]] || { echo "refusing version string"; exit 1; }
+
   macos:
+    needs: version
     name: macOS app (.dmg)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          persist-credentials: false
       - name: Build universal binary (Apple Silicon + Intel), SDL2 linked statically
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DTRIPPY_VENDOR_SDL=ON \
@@ -52,16 +65,19 @@ jobs:
           kill -0 $PID || { echo "TRIPPY exited early"; exit 1; }
           kill $PID
           if grep -q "no assets/ directory found" run.log; then exit 1; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: TRIPPY-macos
           path: dist/TRIPPY-macos.dmg
 
   windows:
+    needs: version
     name: Windows (.exe zip)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          persist-credentials: false
       - name: Build, SDL2 linked statically
         shell: bash
         run: |
@@ -88,12 +104,13 @@ jobs:
           if ($p.HasExited) { Write-Output "trippy.exe exited early ($($p.ExitCode))"; exit 1 }
           Stop-Process -Id $p.Id
           if (Select-String -Path "$env:RUNNER_TEMP\err.log" -Pattern "no assets/ directory found" -Quiet) { exit 1 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: TRIPPY-windows
           path: dist/TRIPPY-windows.zip
 
   linux:
+    needs: version
     name: Linux (${{ matrix.arch }} tarball)
     strategy:
       fail-fast: false
@@ -103,7 +120,9 @@ jobs:
           - { arch: aarch64, runner: ubuntu-22.04-arm }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          persist-credentials: false
       - name: Build dependencies (SDL2 is built from source below; these are its X11/Wayland/audio headers)
         run: |
           sudo apt-get update
@@ -129,22 +148,26 @@ jobs:
             --shot title /tmp/smoke.png --seconds 0.5 2> run.log || { cat run.log; exit 1; }
           cat run.log; test -s /tmp/smoke.png
           if grep -q "no assets/ directory found" run.log; then exit 1; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: TRIPPY-linux-${{ matrix.arch }}
           path: dist/TRIPPY-linux-${{ matrix.arch }}.tar.gz
 
   arch:
+    needs: version
     name: Arch Linux (pacman package)
     runs-on: ubuntu-latest
-    container: archlinux:base-devel
+    container: archlinux:base-devel@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36
     steps:
       - name: Install git (checkout needs it) and a non-root build user
         run: |
+          pacman -Sy --noconfirm archlinux-keyring  # the pinned image's keys go stale
           pacman -Syu --noconfirm git cmake pkgconf sdl2 sdl2_ttf sdl2_image sdl2_mixer ttf-dejavu
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4.3.1
+        with:
+          persist-credentials: false
       - name: makepkg the working tree (packaging/arch/PKGBUILD.local)
         run: |
           chown -R builder: .
@@ -159,7 +182,7 @@ jobs:
           cd /tmp
           SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy trippy --shot title /tmp/smoke.png --seconds 0.5
           test -s /tmp/smoke.png
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: TRIPPY-arch
           path: dist/*.pkg.tar.zst
@@ -170,8 +193,10 @@ jobs:
     # Each push to main (and each v* tag) becomes a release.
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           path: dist
           merge-multiple: true

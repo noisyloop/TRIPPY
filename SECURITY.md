@@ -8,8 +8,9 @@ room/meta loader, the audio callback, and the procedural-asset code.
 ## Summary
 
 The C++ is clean. It uses `std::string`/`std::vector` throughout, bounds-checks tile access, and
-has none of the classic landmines (`strcpy`, `sprintf`, raw `memcpy`, manual `new[]`). Two
-low-severity issues with untrusted input are fixed in this change; nothing else needed changing.
+has none of the classic landmines (`strcpy`, `sprintf`, raw `memcpy`, manual `new[]`). The first
+review fixed two issues with untrusted input; a second review found that the path fix was
+incomplete and also hardened the build and release pipeline.
 
 | Area | State |
 |---|---|
@@ -19,6 +20,9 @@ low-severity issues with untrusted input are fixed in this change; nothing else 
 | Procedural textures (`putPixel`) | Safe — goes through `SDL_FillRect`, which clips |
 | **Room name → file path** | **Fixed: now validated** |
 | **Save coordinates → `int` cast** | **Fixed: now validated** |
+| **Sprite, music and sfx names → file path** | **Fixed: now validated** |
+| **Map dimensions** | **Fixed: capped at 512x512** |
+| **Release pipeline** | **Hardened: see below** |
 
 ## Linux packaging notes
 
@@ -62,11 +66,41 @@ Casting a non-finite or out-of-`int`-range `double` to `int` is **undefined beha
 hand-edited save with, say, `"player_x": 1e18` was UB. *Fix:* on load, a coordinate that isn't
 finite or lies outside the room's pixel bounds is dropped in favour of the room's default spawn.
 
+### Fixed — sprite and music names were also used as file paths unchecked
+
+The room-name fix missed three other untrusted strings: `inventory` ids in the save file, and
+`npcs` / `items` ids and `music_mood` in `.meta` files. An absolute path or `../` in any of them
+opened a `.png` or audio file outside `assets/`. On Windows a `\\host\share` name could probably
+also have made the system contact another machine (not tested). *Fix:* one shared check
+(`src/SafeName.h`) now guards every place a name becomes a path: rooms, sprites, sfx and music.
+Unsafe sprite names get the usual generated placeholder.
+
+### Fixed — image decoder chosen by file contents (`src/Assets.cpp`)
+
+SDL_image picks a decoder from the file's contents, so a file named `.png` could reach the rarely
+used XCF, PCX, LBM and similar parsers. *Fix:* sprites are only ever decoded as PNG, and release
+builds compile no other image decoder.
+
+### Fixed — small map files could request gigabytes (`src/RoomLoader.cpp`)
+
+The grid is longest line x line count, so a 180 KB file could ask for 3.6 GB. *Fix:* maps over
+512 tiles on either side are refused.
+
+### Hardened — build and release pipeline
+
+- Only the release job has a write token; jobs that compile downloaded code are read-only.
+- SDL downloads are verified by SHA-256; actions and the Arch container are pinned by hash.
+- The version string (which can come from a tag name) is checked before any job uses it.
+
 ## Residual / out of scope
+
+- **FreeType:** SDL2_ttf 2.24.0, the newest 2.x release, bundles FreeType 2.13.2, which contains
+  the code affected by CVE-2025-27363. It only runs for variable-font instances, which the game
+  never selects, so it should not be reachable. Update SDL2_ttf when it bundles 2.13.3 or later.
 
 - **`.meta` numeric fields** (`trip`, `melt`, …) are already clamped to `0..1`; slot lists and
   directions are validated. No action needed.
 - **Real asset files** (PNG/OGG/etc.) are decoded by SDL_image / SDL_mixer; their safety is those
-  libraries', and CI links pinned versions.
-- This is a single-player offline game with no network and no elevated privileges, so there is no
-  remote attack surface to review.
+  libraries', and CI links pinned, checksummed versions.
+- The game has no network code and no elevated privileges. The untrusted input is files a player
+  gets from someone else: saves, room packs, art, fonts and music.

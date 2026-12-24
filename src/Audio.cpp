@@ -1,4 +1,5 @@
 #include "Audio.h"
+#include "SafeName.h"
 
 #include <cmath>
 #include <cstring>
@@ -61,7 +62,7 @@ Audio::~Audio() {
 }
 
 std::string Audio::findMusicFile(const std::string& moodName) const {
-    if (assets_.rootDir().empty())
+    if (assets_.rootDir().empty() || !safeAssetName(moodName))
         return "";
     for (const char* ext : {".ogg", ".wav", ".mp3", ".flac"}) {
         std::string path = assets_.rootDir() + "/music/" + moodName + ext;
